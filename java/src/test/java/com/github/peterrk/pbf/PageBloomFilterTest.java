@@ -31,6 +31,15 @@ public class PageBloomFilterTest {
 
 
     @Test
+    public void virtualCapacityAt256MiBTest() {
+        int bitmapBytes = 1 << 28;
+        Assertions.assertEquals(223_857_084L,
+                PageBloomFilter.estimateVirtualCapacity(bitmapBytes - 4096, 7, 0.01));
+        Assertions.assertEquals(223_860_500L,
+                PageBloomFilter.estimateVirtualCapacity(bitmapBytes, 7, 0.01));
+    }
+
+    @Test
     public void pageNumLimitTest() {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> PageBloomFilter.New(4, 6, 1 << 18));

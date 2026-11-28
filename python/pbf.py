@@ -113,7 +113,7 @@ class PageBloomFilter:
 
     @classmethod
     def restore(cls, way, page_level, data, unique_cnt=0):
-        page_num = len(data) >> page_level
+        page_num = memoryview(data).nbytes >> page_level
         return cls(way, page_level, page_num, unique_cnt=unique_cnt, data=data)
 
 
@@ -135,6 +135,16 @@ def _test_operate(way):
 
     for i in range(200, 400):
         assert not bf.test(struct.pack("<q", i))
+
+
+def _test_restore_typed_bitmap():
+    bf = PageBloomFilter(7, 7, 1)
+    assert bf.set(b"typed bitmap")
+    with bf.data.cast("I") as words:
+        restored = PageBloomFilter.restore(7, 7, words, bf.unique_cnt)
+    assert restored.page_num == 1
+    assert restored.export_state() == bf.export_state()
+    assert restored.test(b"typed bitmap")
 
 
 def _test_page_num_limit():
@@ -234,6 +244,7 @@ def _test_stable_bitmap_layout():
 
 def test():
     _test_create()
+    _test_restore_typed_bitmap()
     _test_page_num_limit()
     _test_bitmap_view_lifetime()
     _test_bitmap_view_reinitialization()

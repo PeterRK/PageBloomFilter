@@ -85,9 +85,14 @@ public abstract class PageBloomFilter {
      * @return the estimated item capacity at that false-positive rate
      */
     public long virtualCapacity(double falsePositiveRate) {
-        double t = Math.log1p(-Math.pow(falsePositiveRate, 1.0/getWay()))
-                / Math.log1p(-1.0/(data.length * 8));
-        return (long)t / getWay();
+        return estimateVirtualCapacity(data.length, getWay(), falsePositiveRate);
+    }
+
+    static long estimateVirtualCapacity(int bitmapBytes, int way, double falsePositiveRate) {
+        long bitCount = bitmapBytes * 8L;
+        double t = Math.log1p(-Math.pow(falsePositiveRate, 1.0 / way))
+                / Math.log1p(-1.0 / bitCount);
+        return (long)t / way;
     }
 
     /**
