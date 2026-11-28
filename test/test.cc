@@ -71,7 +71,11 @@ TEST(PBF, StableBitmapLayout) {
 		"0000004000004180020000002000000000000100080080000000800000000010"
 		"0000000080000000000000000000410000800040000000800000000000002000");
 	ASSERT_EQ(expected.size(), bf->data_size());
+#ifdef USE_AESNI_HASH
+	GTEST_SKIP() << "The reference bitmap uses the standard hash.";
+#else
 	EXPECT_TRUE(std::equal(expected.begin(), expected.end(), bf->data()));
+#endif
 }
 
 TEST(PBF, EmptyKey) {
