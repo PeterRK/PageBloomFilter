@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../../rust/tests/data/hash128.txt" Link="hash128.txt" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\PageBloomFilter\PageBloomFilter.csproj" />
   </ItemGroup>
 

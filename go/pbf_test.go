@@ -8,6 +8,9 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/hex"
+	"fmt"
+	"io"
+	"os"
 	"testing"
 	"unsafe"
 )
@@ -105,6 +108,68 @@ func TestStableBitmapLayout(t *testing.T) {
 	}
 	if !bytes.Equal(expected, bf.Data()) {
 		t.Fatalf("bitmap mismatch: want %x; got %x", expected, bf.Data())
+	}
+}
+
+func TestHashBlockAndTailCompatibility(t *testing.T) {
+	var input [96]byte
+	for i := range input {
+		input[i] = byte(i*37 + 11)
+	}
+	// Absolute bit positions from the standard C++ hash, with three 64-byte pages.
+	for _, tc := range []struct {
+		length int
+		bits   [4]int
+	}{
+		{10, [4]int{39, 116, 265, 401}},
+		{11, [4]int{582, 793, 803, 853}},
+		{64, [4]int{176, 180, 295, 386}},
+		{75, [4]int{539, 645, 673, 875}},
+		{96, [4]int{518, 708, 741, 935}},
+	} {
+		want := make([]byte, 3*64)
+		for _, bit := range tc.bits {
+			want[bit/8] |= 1 << (bit % 8)
+		}
+		key := string(input[:tc.length])
+		bf := NewPageBloomFilter(4, 6, 3)
+		bf.Set(key)
+		if !bytes.Equal(bf.Data(), want) {
+			t.Errorf("length %d: Set produced different bits from the reference", tc.length)
+		}
+		if !CreatePageBloomFilter(4, 6, want, 1).Test(key) {
+			t.Errorf("length %d: Test missed the key in the reference bitmap", tc.length)
+		}
+	}
+}
+
+func TestHash128Vectors(t *testing.T) {
+	vectors, err := os.Open("../rust/tests/data/hash128.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer vectors.Close()
+	for {
+		var keyHex string
+		var wantLow, wantHigh uint64
+		_, err := fmt.Fscanf(vectors, "%s %x %x\n", &keyHex, &wantLow, &wantHigh)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		var key []byte
+		if keyHex != "-" {
+			key, err = hex.DecodeString(keyHex)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		low, high := hash128(string(key))
+		if low != wantLow || high != wantHigh {
+			t.Errorf("key %s: got %016x %016x, want %016x %016x", keyHex, low, high, wantLow, wantHigh)
+		}
 	}
 }
 

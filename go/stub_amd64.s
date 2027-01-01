@@ -6,6 +6,15 @@
 
 #include "textflag.h"
 
+// Expose the same injected hash that PBF*_Set and PBF*_Test call.
+TEXT ·hash128(SB), NOSPLIT, $0-32
+	MOVQ key_base+0(FP), DI
+	MOVQ key_len+8(FP), SI
+	CALL _ZN3pbf4HashEPKhj(SB)
+	MOVQ AX, low+16(FP)
+	MOVQ DX, high+24(FP)
+	RET
+
 TEXT ·pbf4Set(SB), NOSPLIT, $120
 	MOVQ space+0(FP), DI
 	MOVQ pageLevel+8(FP), SI

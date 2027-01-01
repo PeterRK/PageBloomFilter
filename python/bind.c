@@ -3,6 +3,8 @@
 #include <string.h>
 #include <Python.h>
 #include "pbf-c.h"
+#include "binding-hash.h"
+#include <limits.h>
 
 #define MAX_PAGE_NUM (1U << 18)
 
@@ -511,7 +513,24 @@ static PyObject* raw_clear(PyObject* self, PyObject* args) {
     Py_RETURN_NONE;
 }
 
+static PyObject* module_hash128(PyObject* self, PyObject* obj) {
+    KeyArg key;
+    uint64_t words[2];
+    if (!key_arg_init(obj, &key)) {
+        return NULL;
+    }
+    if ((size_t)key.len > UINT_MAX) {
+        key_arg_release(&key);
+        PyErr_SetString(PyExc_OverflowError, "key is too long");
+        return NULL;
+    }
+    PBF_Hash128(key.len ? key.data : (const void*)"", (unsigned)key.len, words);
+    key_arg_release(&key);
+    return Py_BuildValue("(KK)", (unsigned long long)words[0], (unsigned long long)words[1]);
+}
+
 static PyMethodDef funcs[] = {
+    {"_hash128", module_hash128, METH_O, "native hash words for compatibility tests"},
     {"restore", (PyCFunction)(void(*)(void))module_restore, METH_VARARGS | METH_KEYWORDS,
      "restore a PageBloomFilter from bytes"},
     {"clear", raw_clear, METH_VARARGS, "clear raw buffer"},

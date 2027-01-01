@@ -160,7 +160,7 @@ L_zn3pbf4hashepkhj_0030:
 	// add    $0x20,%rdi
 	ADDQ $0x20, DI
 	// cmp    %r9,%rdi
-	CMPQ R9, DI
+	CMPQ DI, R9
 	// jb     30 <_ZN3pbf4HashEPKhj+0x30>
 	JB L_zn3pbf4hashepkhj_0030
 	// test   $0x10,%sil
@@ -366,10 +366,20 @@ TEXT hash_tail_9<>(SB), NOSPLIT, $0
 	// movzbl 0x8(%rdi),%eax
 	MOVBLZX 0x8(DI), AX
 	// jmp    246 <_ZN3pbf4HashEPKhj+0x246>
-	JMP hash_tail_10<>(SB)
+	JMP hash_tail_add_ax<>(SB)
 
 // jump table target for _ZN3pbf4HashEPKhj+0x211 (len % 16 == 10)
 TEXT hash_tail_10<>(SB), NOSPLIT, $0
+	// movzbl 0x9(%rdi),%eax
+	MOVBLZX 0x9(DI), AX
+	// shl    $0x8,%rax
+	SHLQ $0x8, AX
+	// add    %rax,%r9
+	ADDQ AX, R9
+	JMP hash_tail_9<>(SB)
+
+// Shared suffix at _ZN3pbf4HashEPKhj+0x246.
+TEXT hash_tail_add_ax<>(SB), NOSPLIT, $0
 	// add    %rax,%r9
 	ADDQ AX, R9
 	// add    (%rdi),%rdx
@@ -390,7 +400,7 @@ TEXT hash_tail_11<>(SB), NOSPLIT, $0
 TEXT hash_tail_12<>(SB), NOSPLIT, $0
 	// mov    0x8(%rdi),%eax
 	MOVL 0x8(DI), AX
-	JMP hash_tail_10<>(SB)
+	JMP hash_tail_add_ax<>(SB)
 
 // jump table target for _ZN3pbf4HashEPKhj+0x238 (len % 16 == 13)
 TEXT hash_tail_13<>(SB), NOSPLIT, $0

@@ -4,10 +4,12 @@
 
 #include <gtest/gtest.h>
 #include <algorithm>
+#include <fstream>
 #include <string>
 #include <vector>
 #include "pbf.h"
 #include "pbf-c.h"
+#include "hash.h"
 
 int main(int argc,char **argv){
 	testing::InitGoogleTest(&argc,argv);
@@ -47,6 +49,25 @@ static std::vector<uint8_t> FromHex(const std::string& hex) {
 		bytes.push_back(static_cast<uint8_t>(std::stoul(hex.substr(i, 2), nullptr, 16)));
 	}
 	return bytes;
+}
+
+TEST(PBF, Hash128Vectors) {
+#ifdef USE_AESNI_HASH
+	GTEST_SKIP() << "The reference vectors use the standard hash.";
+#else
+	std::ifstream vectors(PBF_HASH_VECTORS);
+	ASSERT_TRUE(vectors.is_open());
+	std::string hex;
+	while (vectors >> hex) {
+		uint64_t low, high;
+		ASSERT_TRUE(vectors >> std::hex >> low >> high);
+		const auto key = hex == "-" ? std::vector<uint8_t>{} : FromHex(hex);
+		const uint8_t empty = 0;
+		const auto code = pbf::Hash(key.empty() ? &empty : key.data(), static_cast<unsigned>(key.size()));
+		EXPECT_EQ(low, code.l) << hex;
+		EXPECT_EQ(high, code.h) << hex;
+	}
+#endif
 }
 
 TEST(PBF, StableBitmapLayout) {

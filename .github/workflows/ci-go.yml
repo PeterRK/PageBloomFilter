@@ -12,8 +12,13 @@ concurrency:
 
 jobs:
   go:
-    name: Go
+    name: Go / ${{ matrix.goamd64 }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        goamd64: [v1, v3]
+    env:
+      GOAMD64: ${{ matrix.goamd64 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

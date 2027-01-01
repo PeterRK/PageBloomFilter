@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { PageBloomFilter } from "../dist/index.js";
@@ -37,6 +38,24 @@ async function exercise() {
   assert.equal(filter.test("alpha"), false);
   return state;
 }
+
+test("WASM hash matches the standard 128-bit vectors", async () => {
+  const wasm = await readFile(new URL("../dist/pagebloomfilter.wasm", import.meta.url));
+  const { instance } = await WebAssembly.instantiate(wasm);
+  const { memory, __heap_base, PBF_Hash128 } = instance.exports;
+  const output = Number(__heap_base.value);
+  const input = output + 16;
+  const view = new DataView(memory.buffer);
+  const vectors = await readFile(new URL("../../rust/tests/data/hash128.txt", import.meta.url), "ascii");
+  for (const line of vectors.trim().split(/\r?\n/)) {
+    const [hex, low, high] = line.split(" ");
+    const key = Buffer.from(hex === "-" ? "" : hex, "hex");
+    new Uint8Array(memory.buffer, input, key.length).set(key);
+    PBF_Hash128(input, key.length, output);
+    assert.equal(view.getBigUint64(output, true), BigInt(`0x${low}`), hex);
+    assert.equal(view.getBigUint64(output + 8, true), BigInt(`0x${high}`), hex);
+  }
+});
 
 test("WASM API preserves state and bitmap behavior", async () => {
   await exercise();

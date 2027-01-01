@@ -70,6 +70,12 @@
     </dependencies>
 
     <build>
+        <testResources>
+            <testResource>
+                <directory>../rust/tests/data</directory>
+                <includes><include>hash128.txt</include></includes>
+            </testResource>
+        </testResources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

@@ -70,6 +70,7 @@ def _compile_extension(output_dir):
         "_pbf",
         sources=[
             str(ROOT / "bind.c"),
+            str(SOURCE_ROOT / "src" / "binding-hash.cc"),
             str(SOURCE_ROOT / "src" / "pbf-c.cc"),
             str(SOURCE_ROOT / "src" / "hash.cc"),
         ],
