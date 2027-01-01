@@ -201,10 +201,10 @@ static PageBloomFilter<N> Create(size_t item, float fpr) {
 	} else if (w > 3) {
 		bpi *= 1.01;
 	}
-	auto n = static_cast<size_t>(bpi * static_cast<double>(item));
+	auto bytes = bpi * static_cast<double>(item);
 	unsigned page_level = 0;
 	for (unsigned i = 6; i < 12; i++) {
-		if (n < (1UL << (i + 4))) {
+		if (bytes < (1UL << (i + 4))) {
 			page_level = i;
 			if (page_level < (8 - 8/N)) {
 				page_level++;
@@ -215,11 +215,12 @@ static PageBloomFilter<N> Create(size_t item, float fpr) {
 	if (page_level == 0) {
 		page_level = 12;
 	}
+	if (bytes >= (kMaxPageNum << page_level)) {
+		return PageBloomFilter<N>(page_level, 0);
+	}
+	auto n = static_cast<size_t>(bytes);
 	size_t page_num = (n + (1UL << page_level) - 1) >> page_level;
 	page_num = std::max<size_t>(page_num, 1);
-	if (page_num >= kMaxPageNum) {
-		page_num = 0;
-	}
 	return PageBloomFilter<N>(page_level, page_num);
 }
 

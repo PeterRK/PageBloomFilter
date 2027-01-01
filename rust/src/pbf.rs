@@ -83,10 +83,7 @@ fn estimate_params(item: usize, fpr: f32) -> (u8, u8, u32) {
         page_level = 12
     }
 
-    let mut page_num = (n + (1 << page_level) - 1) >> page_level;
-    if page_num == 0 {
-        page_num = 1;
-    }
+    let page_num = (n.saturating_sub(1) >> page_level) + 1;
     if page_num >= MAX_PAGE_NUM {
         panic!("too many items");
     }

@@ -54,6 +54,12 @@ fn test_new_small() {
 }
 
 #[test]
+#[should_panic(expected = "too many items")]
+fn test_oversized_estimate() {
+    let _ = pbf::new_bloom_filter(usize::MAX, 0.01);
+}
+
+#[test]
 #[should_panic(expected = "pageNum should be in [1, 1 << 18)")]
 fn test_page_num_limit() {
     let _ = pbf::PageBloomFilter::<4>::new(6, 1 << 18);

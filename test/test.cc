@@ -42,6 +42,11 @@ TEST(PBF, SmallEstimate) {
 	ASSERT_EQ(1, p->page_num());
 }
 
+TEST(PBF, OversizedEstimate) {
+	EXPECT_EQ(nullptr, pbf::New(SIZE_MAX, 0.01f));
+	EXPECT_TRUE(!NEW_BLOOM_FILTER(SIZE_MAX, 0.01f));
+}
+
 static std::vector<uint8_t> FromHex(const std::string& hex) {
 	std::vector<uint8_t> bytes;
 	bytes.reserve(hex.size() / 2);
