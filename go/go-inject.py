@@ -72,6 +72,7 @@ def main(size_file, data_file, code_file, out_file):
 		text = f.readlines()
 
 	func_names = {}
+	func_ends = {}
 	func_body = None
 	func_list = []
 	for line in text:
@@ -88,6 +89,7 @@ def main(size_file, data_file, code_file, out_file):
 			dend += addr
 			func_size = func_size[1:]
 			func_names[name] = addr
+			func_ends[name] = dend
 			continue
 		if func_body is None:
 			continue
@@ -127,7 +129,13 @@ def main(size_file, data_file, code_file, out_file):
 		print('#include "textflag.h"', file=f)
 		print('', file=f)
 		for name, body in func_list:
-			print('TEXT {}(SB), NOSPLIT, $0'.format(name), file=f)
+			if b''.join(bs for _, bs in body) != func_data[func_names[name]:func_ends[name]]:
+				raise ValueError('incomplete code or data for ' + name)
+			# Raw RET bytes only unwind Clang's frame. A symbolic CALL would
+			# otherwise make the Go assembler insert another frame on entry.
+			print('TEXT {}(SB), NOSPLIT|NOFRAME, $0'.format(name), file=f)
+			# Preserve wash-asm.py's .p2align 5 for embedded AVX2 constants.
+			print('\tPCALIGN $32', file=f)
 			for code, bs in body:
 				print('	// ' + code, file=f)
 				m = _PTN_CALL.match(code)
